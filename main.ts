@@ -43,9 +43,14 @@ if (written.trim().length === 0 || written.includes("\n")) {
 if ((written.match(/\./g) || []).length !== 1 || !written.endsWith(".")) {
   throw new Error("Verification failed: entry must be exactly one sentence.");
 }
-// The placard must name its 2026 object and its nightly habit.
+// The placard must name its 2026 object and its nightly habit: the
+// cable's whole purpose was that nightly tethering of slab to wall.
 if (!written.includes("Charging Cable, 2026")) {
   throw new Error("Verification failed: entry must name the object and year.");
+}
+// The placard is 39 words: no padding, no filler.
+if (written.split(/\s+/).length !== 39) {
+  throw new Error("Verification failed: entry must be exactly 39 words.");
 }
 if (written !== written.trim()) {
   throw new Error("Verification failed: entry has leading/trailing space.");
