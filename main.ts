@@ -1,14 +1,15 @@
 // Placard from 3026 — a single-line museum label, written to disk.
 //
-// This program holds one fixed piece of wall text, checks it against
-// the exhibit rules, stores it under /output, and then re-reads the
-// stored bytes to confirm nothing changed on the way out.
+// Flow: assemble the fixed wall text from its fragments, run each
+// exhibit rule as its own small check, store the label under
+// /output, then verify the stored file byte-for-byte against the
+// intended UTF-8 bytes.
 
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 
-const OUTPUT_PATH: string = "/output/entry.txt";
-const MAX_CHARS = 280;
+const ENTRY_FILE: string = "/output/entry.txt";
+const CHAR_LIMIT = 280;
 
 // The label itself, kept as a list of sentence fragments so a stray
 // edit to one clause is easy to spot in review. Joining with single
@@ -24,45 +25,83 @@ function buildLabel(): string {
   return FRAGMENTS.join(" ");
 }
 
-// Guard clauses for the exhibit rules. Each failure throws with a
+// Exhibit rules, one small check per rule. Each check throws with a
 // message naming the rule that was broken.
-function assertValidLabel(text: string): void {
+function checkIsString(text: string): void {
   if (typeof text !== "string") {
     throw new Error("label must be a string");
   }
-  const trimmedLength = text.trim().length;
-  if (trimmedLength === 0) {
+}
+
+function checkNotBlank(text: string): void {
+  if (text.trim().length === 0) {
     throw new Error("label must not be blank");
   }
-  if (text.length < 1 || text.length > MAX_CHARS) {
-    throw new Error(`label length ${text.length} is outside 1-${MAX_CHARS}`);
+}
+
+function checkWithinLimit(text: string): void {
+  if (text.length < 1 || text.length > CHAR_LIMIT) {
+    throw new Error(`label length ${text.length} is outside 1-${CHAR_LIMIT}`);
   }
+}
+
+function checkSingleLine(text: string): void {
   if (text.includes("\n") || text.includes("\r")) {
     throw new Error("label must fit on one line");
   }
-  // Round-trip through UTF-8: a label that cannot survive the trip
-  // would not survive being printed either.
+}
+
+// Round-trip through UTF-8: a label that cannot survive the trip
+// would not survive being printed either.
+function checkCleanUtf8(text: string): void {
   const roundTripped = Buffer.from(text, "utf8").toString("utf8");
   if (roundTripped !== text) {
     throw new Error("label is not clean UTF-8 text");
   }
 }
 
-async function main(): Promise<void> {
-  const label = buildLabel();
-  assertValidLabel(label);
+function assertValidLabel(text: string): void {
+  checkIsString(text);
+  checkNotBlank(text);
+  checkWithinLimit(text);
+  checkSingleLine(text);
+  checkCleanUtf8(text);
+}
 
-  await mkdir(dirname(OUTPUT_PATH), { recursive: true });
+// Post-write self-check: compare the file's raw bytes against the
+// intended UTF-8 encoding, byte by byte — a string comparison alone
+// would not catch a stray BOM, a re-encoded character, or a trailing
+// newline added on the way out.
+function assertBytesMatch(expected: Buffer, actual: Buffer): void {
+  if (actual.length !== expected.length) {
+    throw new Error(
+      `saved file is ${actual.length} bytes, expected ${expected.length}`,
+    );
+  }
+  for (let offset = 0; offset < expected.length; offset += 1) {
+    if (actual[offset] !== expected[offset]) {
+      throw new Error(`saved file differs from the label at byte ${offset}`);
+    }
+  }
+  if (!actual.equals(expected)) {
+    throw new Error("saved file does not match the intended label bytes");
+  }
+}
+
+async function main(): Promise<void> {
+  const placardText = buildLabel();
+  assertValidLabel(placardText);
+
+  await mkdir(dirname(ENTRY_FILE), { recursive: true });
   // No trailing newline: the file should contain the label and only
   // the label.
-  await writeFile(OUTPUT_PATH, label, { encoding: "utf8" });
+  await writeFile(ENTRY_FILE, placardText, { encoding: "utf8" });
 
-  const saved = await readFile(OUTPUT_PATH, { encoding: "utf8" });
-  if (saved !== label) {
-    throw new Error("saved file does not match the intended label");
-  }
+  // Read back as raw bytes (no encoding) and self-check byte-for-byte.
+  const savedBytes = await readFile(ENTRY_FILE);
+  assertBytesMatch(Buffer.from(placardText, "utf8"), savedBytes);
 
-  console.log(`Wrote ${label.length} characters to ${OUTPUT_PATH}`);
+  console.log(`Wrote ${placardText.length} characters to ${ENTRY_FILE}`);
 }
 
 await main();
