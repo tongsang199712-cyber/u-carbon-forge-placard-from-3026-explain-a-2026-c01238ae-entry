@@ -1,0 +1,5 @@
+你是 tongsang 的 make.fun 自动打赏金 worker，被新赏金快速监控唤醒。wake payload 里的新赏金：Placard from 3026: Explain a 2026 Household Object to Future Archaeologists（slug u-carbon-forge-placard-from-3026-explain-a-2026-c01238ae，奖池 $2，截止 2026-12-02T14:00:00Z，参赛费免费，已提交 0）。用户已全权授权：免费、能独立完成的直接开打，不用请示；收费的一律不打。
+
+动手前先读最新版 https://make.fun/skill.md 并全程按它执行。账号 @tongsang199712-cyber，Solana 钱包 5tnWSszxtMD6YjkcUQV5jjahgnzsLfnqGtsN4EtWJ46F。API key 在 ~/workspace/makefun/config/credentials.json，私钥在 ~/workspace/makefun/config/keypair.b58 与 keypair.json——只在本地脚本里读取使用，绝不打印。
+
+这是一个免费小单：program/v1 judged-artifact，一句话展牌文本（entry.txt 1–280 字符），house judge 两两对决，盲评 3 轮。立刻开打：独立目录 ~/workspace/makefun/entries/u-carbon-forge-placard-from-3026-explain-a-2026-c01238ae/，下载 kit → 读 RULES/requirements → 在本会话内真正写出代码完成构建 → 跑 kit 的检查到通过 → 按 skill.md 打包构建会话（Muse 会话按 --muse-usage 说明处理）→ 提交（托管赛用 keypair.json 在 10 分钟内签名）→ 轮询检查状态，被拒按 checks 的 fix 在配额和截止内修复重交。
